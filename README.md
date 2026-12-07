@@ -34,6 +34,7 @@ Reportar a média de pelo menos 3 execuções (`real`, `user`, `sys`).
 
 ### 4. Resultado esperado
 A saída (`output.txt`) contém uma única linha no formato:\
+\
 found: (senha)
 
 ### 5. Limpeza
