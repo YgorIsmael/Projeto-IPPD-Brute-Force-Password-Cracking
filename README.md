@@ -44,7 +44,7 @@ Calcular média e desvio padrão dos 5 tempos `real` registrados em `tempos.txt`
 ### 4. Resultado esperado
 A saída (`output.txt`) contém uma única linha no formato:\
 \
-found: (senha)
+`found: (senha)`
 
 ### 5. Limpeza
 ```bash
