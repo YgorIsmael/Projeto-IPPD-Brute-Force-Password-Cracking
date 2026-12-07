@@ -32,13 +32,11 @@ time -p ./B < password.in > output.txt
 ```
 Reportar a média de pelo menos 3 execuções (`real`, `user`, `sys`).
 
-### 4. Validar a saída
-```bash
-diff output.txt output_esperado.txt
-```
-Saída esperada: `found: <senha>`.
+### 4. Resultado esperado
+A saída (`output.txt`) contém uma única linha no formato:
+found: <senha>
 
-### Limpeza
+### 5. Limpeza
 ```bash
 make clean
 ```
