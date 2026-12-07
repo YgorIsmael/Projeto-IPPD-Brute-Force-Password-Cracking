@@ -27,10 +27,19 @@ Gera o objeto `password_bf.o` e o executável `password_bf`.
 ```
 
 ### 3. Medir tempo de execução
+Dado que cada execução roda o brute-force até o fim (pode levar minutos, segundo o tamanho da senha), usar poucas execuções de aquecimento e o mínimo exigido de medições:
 ```bash
-time -p ./B < password.in > output.txt
+# Aquecimento (2 execuções, descartadas)
+for i in $(seq 1 2); do
+    ./B < password.in > /dev/null
+done
+
+# Medição (5 execuções, mínimo exigido pelo relatório)
+for i in $(seq 1 5); do
+    { time -p ./B < password.in > output.txt ; } 2>> tempos.txt
+done
 ```
-Reportar a média de pelo menos 3 execuções (`real`, `user`, `sys`).
+Calcular média e desvio padrão dos 5 tempos `real` registrados em `tempos.txt`, para compor a tabela de tempo/speedup/eficiência.
 
 ### 4. Resultado esperado
 A saída (`output.txt`) contém uma única linha no formato:\
