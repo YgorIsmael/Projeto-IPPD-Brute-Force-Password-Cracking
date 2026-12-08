@@ -2,7 +2,7 @@
 # Each version also keeps its own Makefile inside its folder, so you can
 # still run `make` from within Programa-Sequencial, Programa-OpenMP, etc.
 
-.PHONY: all seq openmp pthread clean
+.PHONY: all seq openmp pthread bench clean
 
 all: seq openmp pthread
 
@@ -14,6 +14,11 @@ openmp:
 
 pthread:
 	$(MAKE) -C Programa-PThread
+
+# Run the benchmark harness (it builds all versions itself).
+# Override defaults via environment, e.g.: LENGTH=5 REPS=10 make bench
+bench:
+	bash benchmark.sh
 
 clean:
 	$(MAKE) -C Programa-Sequencial clean

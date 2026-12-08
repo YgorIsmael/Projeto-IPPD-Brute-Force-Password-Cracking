@@ -43,8 +43,11 @@ static void iterate(char *str, int idx, int len) {
 }
 
 int main(int argc, char **argv) {
-    if (argc != 3) {
-        fprintf(stderr, "usage: %s <md5_hex_hash> <word_length>\n", argv[0]);
+    int nthreads;
+
+    if (argc != 4) {
+        fprintf(stderr, "usage: %s <md5_hex_hash> <word_length> <num_threads>\n",
+                argv[0]);
         return 1;
     }
 
@@ -54,6 +57,14 @@ int main(int argc, char **argv) {
         fprintf(stderr, "word_length must be between 1 and 60\n");
         return 1;
     }
+
+    nthreads = atoi(argv[3]);
+    if (nthreads < 1) {
+        fprintf(stderr, "num_threads must be >= 1\n");
+        return 1;
+    }
+    /* Fix the thread count so it can be matched against the pthread version. */
+    omp_set_num_threads(nthreads);
 
     n_letters = (int) strlen(letters);
 

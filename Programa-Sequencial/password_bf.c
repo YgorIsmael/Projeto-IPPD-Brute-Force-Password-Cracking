@@ -47,33 +47,46 @@ void iterate(byte * hash1, byte * hash2, char *str, int idx, int len, int *ok) {
 	}
 }
 
-int main(void) {
+int main(int argc, char **argv) {
 	char str[MAX+1];
-	int lenMax = MAX;
 	int len;
 	int ok = 0, r;
 	char hash1_str[2*MD5_DIGEST_LENGTH+1];
 	byte hash1[MD5_DIGEST_LENGTH]; // password hash
 	byte hash2[MD5_DIGEST_LENGTH]; // string hashes
 
-	// Input:
-	r = scanf("%s", hash1_str);
-
-	// Check input.
-	if (r == EOF || r == 0)
-	{
-		fprintf(stderr, "Error!\n");
-		exit(1);
-	}
-
-	// Convert hexadecimal string to hash byte.
-	strHex_to_byte(hash1_str, hash1);
-
 	memset(hash2, 0, MD5_DIGEST_LENGTH);
 
-	// Generate all possible passwords of different sizes.
-	for(len = 1; len <= lenMax; len++){
-		memset(str, 0, len+1);
-		iterate(hash1, hash2, str, 0, len, &ok);
+	if (argc == 3) {
+		// Worst-case / benchmark mode: scan exactly ONE length.
+		// Usage: ./password_bf <md5_hex_hash> <word_length>
+		// A hash that is not in the space forces a full scan of that length.
+		int fixed = atoi(argv[2]);
+		if (fixed < 1 || fixed > MAX) {
+			fprintf(stderr, "word_length must be between 1 and %d\n", MAX);
+			return 1;
+		}
+		strHex_to_byte(argv[1], hash1);
+		memset(str, 0, fixed+1);
+		iterate(hash1, hash2, str, 0, fixed, &ok);
+	} else {
+		// Default mode: read the hash from stdin and try lengths 1..MAX.
+		r = scanf("%s", hash1_str);
+		if (r == EOF || r == 0) {
+			fprintf(stderr, "Error!\n");
+			return 1;
+		}
+		strHex_to_byte(hash1_str, hash1);
+
+		// Generate all possible passwords of different sizes.
+		for(len = 1; len <= MAX; len++){
+			memset(str, 0, len+1);
+			iterate(hash1, hash2, str, 0, len, &ok);
+		}
 	}
+
+	if (!ok)
+		printf("not found\n");
+
+	return 0;
 }

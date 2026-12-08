@@ -2,133 +2,146 @@
 #
 # Benchmark harness for the three brute-force MD5 crackers.
 #
-# It builds each version, runs it several times against the SAME target hash,
-# measures the wall-clock time of every run, and appends the results to a CSV
-# file. The raw per-run times are stored so you can later compute the average
-# runtime, the speedup (T_sequential / T_parallel) and the parallel efficiency
-# (speedup / number_of_threads).
+# Experimental design (for statistical relevance):
+#   * WORST CASE: by default the target hash is NOT in the search space, so
+#     every version must scan the whole space of the chosen length -- the
+#     measured time reflects real CPU work, not luck about where the password
+#     happens to sit.
+#   * CPU-BOUND LENGTH: use length 5 or 6 so the brute-force dominates process
+#     startup (seconds/minutes, not milliseconds).
+#   * REPETITIONS: each configuration is run REPS times (default 10); the
+#     summary reports mean, sample standard deviation, median, min and max.
+#   * MATCHED THREADS: OpenMP and PThread are run at the SAME thread counts
+#     (THREADS list) so the effect of the thread count is isolated from the
+#     effect of the library. The sequential program is the 1-thread baseline.
+#
+# Two CSV files are written:
+#   results_raw.csv      one row per individual run
+#   results_summary.csv  one row per (version, threads) configuration
 #
 # Usage:
-#   ./benchmark.sh                     # quick smoke test (default hash/length)
-#   HASH=<md5hex> LENGTH=<n> ./benchmark.sh
-#   REPS=5 THREADS="1 2 4 8" ./benchmark.sh
+#   ./benchmark.sh                                  # worst case, length 5, 10 reps
+#   LENGTH=6 ./benchmark.sh
+#   HASH=<md5hex> LENGTH=4 REPS=10 THREADS="1 2 4 8 16" ./benchmark.sh
 #
-# Configuration (override through environment variables):
-#   HASH     target MD5 hash, 32 hex characters
-#   LENGTH   length of the target password (used by the parallel versions and
-#            recorded for the sequential one)
-#   REPS     how many times to repeat each configuration (default 3)
-#   THREADS  list of OMP_NUM_THREADS values to sweep for the OpenMP version
-#   CSV      output file (default results.csv)
+# Configuration (environment variables):
+#   HASH     target MD5 hash (default: 32 zeros -> not found -> full scan)
+#   LENGTH   password length to scan (default 5)
+#   REPS     repetitions per configuration (default 10)
+#   THREADS  thread counts for the parallel versions (default "1 2 4 8 16")
 
 set -u
 
-# ---- configuration -------------------------------------------------------
-# Default target: md5("K9z") -> length 3. Override HASH/LENGTH for real runs.
-HASH="${HASH:-ea09317e7f87a4cfbd821770a325359e}"
-LENGTH="${LENGTH:-3}"
-REPS="${REPS:-3}"
-THREADS="${THREADS:-1 2 4 8}"
-CSV="${CSV:-results.csv}"
+HASH="${HASH:-00000000000000000000000000000000}"
+LENGTH="${LENGTH:-5}"
+REPS="${REPS:-10}"
+THREADS="${THREADS:-1 2 4 8 16}"
+RAW="${RAW:-results_raw.csv}"
+SUMMARY="${SUMMARY:-results_summary.csv}"
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-SEQ_DIR="$ROOT/Programa-Sequencial"
-OMP_DIR="$ROOT/Programa-OpenMP"
-PT_DIR="$ROOT/Programa-PThread"
+SEQ="$ROOT/Programa-Sequencial/password_bf"
+OMP="$ROOT/Programa-OpenMP/password_openmp"
+PT="$ROOT/Programa-PThread/password_pthread"
 
-# ---- helpers -------------------------------------------------------------
-
-# Resolve a binary name to the actual file (adds .exe on Windows/MSYS2).
 resolve_bin() {
-    local path="$1"
-    if   [ -x "$path" ];       then echo "$path"
-    elif [ -x "$path.exe" ];   then echo "$path.exe"
+    if   [ -x "$1" ];     then echo "$1"
+    elif [ -x "$1.exe" ]; then echo "$1.exe"
     else echo ""; fi
 }
 
-# Build every version; abort if any build fails.
 build_all() {
     echo ">> building all versions..."
-    for d in "$SEQ_DIR" "$OMP_DIR" "$PT_DIR"; do
-        if ! make -C "$d" >/dev/null 2>&1; then
+    for d in Programa-Sequencial Programa-OpenMP Programa-PThread; do
+        if ! make -C "$ROOT/$d" >/dev/null 2>&1; then
             echo "ERROR: build failed in $d" >&2
-            make -C "$d"   # re-run to show the error
+            make -C "$ROOT/$d"
             exit 1
         fi
     done
 }
 
-# elapsed_seconds = high-resolution wall clock around a command.
-# Prints "<elapsed_seconds>|<stdout of the command>".
+# Compute mean, sample stddev, median, min, max from a list of numbers.
+# Prints: mean,stddev,median,min,max
+summarize() {
+    printf '%s\n' "$@" | LC_ALL=C sort -n | LC_ALL=C awk '
+        { a[NR] = $1; sum += $1 }
+        END {
+            n = NR;
+            mean = sum / n;
+            for (i = 1; i <= n; i++) { d = a[i] - mean; ss += d * d }
+            std = (n > 1) ? sqrt(ss / (n - 1)) : 0;
+            median = (n % 2) ? a[(n + 1) / 2] : (a[n / 2] + a[n / 2 + 1]) / 2;
+            printf "%.6f,%.6f,%.6f,%.6f,%.6f", mean, std, median, a[1], a[n];
+        }'
+}
+
+# Time one command. Prints: "<elapsed_seconds>|<stdout>"
 run_timed() {
     local start end out
     start=$(date +%s.%N)
     out="$("$@" 2>/dev/null)"
     end=$(date +%s.%N)
-    LC_ALL=C awk -v a="$start" -v b="$end" 'BEGIN{ printf "%.6f", b - a }'
+    LC_ALL=C awk -v a="$start" -v b="$end" 'BEGIN{printf "%.6f", b - a}'
     printf '|%s' "$out"
 }
 
-# Extract the cracked password from a "found: <pw>" line ("" if not found).
-parse_password() {
-    case "$1" in
-        found:*) echo "${1#found: }" ;;
-        *)       echo "" ;;
-    esac
+# Time the sequential version (hash comes from a 3rd arg: fixed-length mode).
+run_seq() {
+    local start end out
+    start=$(date +%s.%N)
+    out="$("$SEQ_BIN" "$HASH" "$LENGTH" 2>/dev/null)"
+    end=$(date +%s.%N)
+    LC_ALL=C awk -v a="$start" -v b="$end" 'BEGIN{printf "%.6f", b - a}'
+    printf '|%s' "$out"
 }
 
-# Append one measured run to the CSV.
-# args: version threads run elapsed output
-record() {
-    local version="$1" threads="$2" run="$3" elapsed="$4" output="$5"
-    local found pw
-    if [ -n "$(parse_password "$output")" ]; then found=1; else found=0; fi
-    pw="$(parse_password "$output")"
-    echo "$version,$threads,$run,$LENGTH,$elapsed,$found,$pw" >> "$CSV"
-    printf "   %-18s threads=%-3s run=%s  %ss  (%s)\n" \
-        "$version" "$threads" "$run" "$elapsed" "${output:-<no output>}"
+# Run one configuration REPS times: append raw rows and one summary row.
+# args: version threads run_command...
+bench_config() {
+    local version="$1" threads="$2"; shift 2
+    local times=() r res elapsed out
+    for r in $(seq 1 "$REPS"); do
+        res="$("$@")"
+        elapsed="${res%%|*}"
+        out="${res#*|}"
+        times+=("$elapsed")
+        echo "$version,$threads,$LENGTH,$r,$elapsed,$out" >> "$RAW"
+    done
+    local stats; stats="$(summarize "${times[@]}")"
+    echo "$version,$threads,$LENGTH,$REPS,$stats" >> "$SUMMARY"
+    printf "   %-10s threads=%-3s  mean=%ss  (%s)\n" \
+        "$version" "$threads" "${stats%%,*}" "${out:-<no output>}"
 }
 
 # ---- main ----------------------------------------------------------------
-
 build_all
+SEQ_BIN="$(resolve_bin "$SEQ")"
+OMP_BIN="$(resolve_bin "$OMP")"
+PT_BIN="$(resolve_bin "$PT")"
 
-SEQ_BIN="$(resolve_bin "$SEQ_DIR/password_bf")"
-OMP_BIN="$(resolve_bin "$OMP_DIR/password_openmp")"
-PT_BIN="$(resolve_bin "$PT_DIR/password_pthread")"
+echo "version,threads,length,run,elapsed_seconds,result" > "$RAW"
+echo "version,threads,length,reps,mean_s,stddev_s,median_s,min_s,max_s" > "$SUMMARY"
 
-# number of threads the pthread version actually spawns (one per first letter)
-PT_THREADS=$(printf '%s' "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | wc -c)
+echo ">> hash:   $HASH"
+echo ">> length: $LENGTH   reps: $REPS   threads: $THREADS"
+case "$HASH" in
+    00000000000000000000000000000000)
+        echo ">> WORST CASE: hash not in the space -> full scan of length $LENGTH" ;;
+esac
+echo ">> writing: $RAW and $SUMMARY"
+echo
 
-# Write the CSV header only if the file is new.
-if [ ! -f "$CSV" ]; then
-    echo "version,threads,run,length,elapsed_seconds,found,password" > "$CSV"
-fi
+# Sequential baseline (single thread, fixed-length worst-case mode).
+bench_config "sequential" 1 run_seq
 
-echo ">> target hash: $HASH   length: $LENGTH   reps: $REPS"
-echo ">> writing results to: $CSV"
-
-# Sequential: single thread, reads the hash from stdin.
-for r in $(seq 1 "$REPS"); do
-    res="$(echo "$HASH" | { start=$(date +%s.%N); out="$("$SEQ_BIN" 2>/dev/null)"; \
-           end=$(date +%s.%N); \
-           LC_ALL=C awk -v a="$start" -v b="$end" 'BEGIN{printf "%.6f",b-a}'; \
-           printf '|%s' "$out"; })"
-    record "sequential" 1 "$r" "${res%%|*}" "${res#*|}"
-done
-
-# OpenMP: sweep the thread count so efficiency can be computed.
+# OpenMP and PThread at matched thread counts.
 for t in $THREADS; do
-    for r in $(seq 1 "$REPS"); do
-        res="$(OMP_NUM_THREADS=$t run_timed "$OMP_BIN" "$HASH" "$LENGTH")"
-        record "openmp" "$t" "$r" "${res%%|*}" "${res#*|}"
-    done
+    bench_config "openmp"  "$t" run_timed "$OMP_BIN" "$HASH" "$LENGTH" "$t"
+    bench_config "pthread" "$t" run_timed "$PT_BIN"  "$HASH" "$LENGTH" "$t"
 done
 
-# PThread: fixed thread count (one worker per first character).
-for r in $(seq 1 "$REPS"); do
-    res="$(run_timed "$PT_BIN" "$HASH" "$LENGTH")"
-    record "pthread" "$PT_THREADS" "$r" "${res%%|*}" "${res#*|}"
-done
-
-echo ">> done. $(( $(wc -l < "$CSV") - 1 )) rows in $CSV"
+echo
+echo ">> done."
+echo ">> summary:"
+column -t -s, "$SUMMARY" 2>/dev/null || cat "$SUMMARY"

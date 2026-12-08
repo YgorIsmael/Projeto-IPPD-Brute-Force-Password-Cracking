@@ -1,0 +1,17 @@
+# Normalize all text files to LF in the repository and working tree.
+# Keeps line endings consistent across Windows/MSYS2 and Linux and stops
+# Git's "LF will be replaced by CRLF" warnings.
+* text=auto eol=lf
+
+# Shell scripts MUST stay LF, or they fail on Linux with "bad interpreter".
+*.sh text eol=lf
+B    text eol=lf
+
+# Source and build files: LF.
+*.c      text eol=lf
+*.h      text eol=lf
+Makefile text eol=lf
+*.in     text eol=lf
+
+# Compiled binaries are binary (never convert).
+*.exe binary

@@ -9,6 +9,9 @@ password_pthread
 
 # Benchmark output
 results.csv
+#results_raw.csv
+#results_summary.csv
+tempos.txt
 output.txt
 
 # IDE
