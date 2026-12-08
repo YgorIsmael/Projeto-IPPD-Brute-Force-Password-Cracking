@@ -39,7 +39,7 @@ void iterate(byte * hash1, byte * hash2, char *str, int idx, int len, int *ok) {
 			// memcmp (not strncmp): MD5 digests are binary and may
 			// contain zero bytes, which make strncmp stop comparing early.
 			if(memcmp(hash1, hash2, MD5_DIGEST_LENGTH) == 0){
-				printf("found: %s\n", str);
+				printf("Sequential Result: \nfound: %s\n", str);
 				//print_digest(hash2);
 				*ok = 1;
 			}

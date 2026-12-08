@@ -44,7 +44,7 @@ static int grab_next_first(void) {
 static void report(const char *str) {
     pthread_mutex_lock(&found_mutex);
     if (!ok) {
-        printf("found: %s\n", str);
+        printf("PThread Result: \nfound: %s\n", str);
         ok = 1;
     }
     pthread_mutex_unlock(&found_mutex);
@@ -111,8 +111,8 @@ int main(int argc, char **argv) {
 
     strHex_to_byte(argv[1], target_hash);
     word_len = atoi(argv[2]);
-    if (word_len < 1 || word_len > 60) {
-        fprintf(stderr, "word_length must be between 1 and 60\n");
+    if (word_len < 1 || word_len > 10) {
+        fprintf(stderr, "word_length must be between 1 and 10\n");
         return 1;
     }
 

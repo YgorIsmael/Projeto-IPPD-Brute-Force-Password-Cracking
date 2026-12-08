@@ -32,7 +32,7 @@ static void iterate(char *str, int idx, int len) {
                 #pragma omp critical(found_update)
                 {
                     if (!ok) {
-                        printf("found: %s\n", str);
+                        printf("OpenMP Result: \nfound: %s\n", str);
                         ok = 1;
                     }
                 }
@@ -53,8 +53,8 @@ int main(int argc, char **argv) {
 
     strHex_to_byte(argv[1], target_hash);
     word_len = atoi(argv[2]);
-    if (word_len < 1 || word_len > 60) {
-        fprintf(stderr, "word_length must be between 1 and 60\n");
+    if (word_len < 1 || word_len > 10) {
+        fprintf(stderr, "word_length must be between 1 and 10\n");
         return 1;
     }
 
@@ -78,7 +78,7 @@ int main(int argc, char **argv) {
                 #pragma omp critical(found_update)
                 {
                     if (!ok) {
-                        printf("found: %s\n", str);
+                        printf("OpenMP Result: \nfound: %s\n", str);
                         ok = 1;
                     }
                 }
