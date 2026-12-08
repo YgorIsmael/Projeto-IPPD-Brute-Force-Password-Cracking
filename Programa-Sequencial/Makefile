@@ -1,19 +1,15 @@
-FLAGS=-O3 -lssl -lcrypto
-
 CC=gcc
-
-RM=rm -f
-
+CFLAGS=-O3
+LIBS=-lssl -lcrypto
 EXEC=password_bf
 
 all: $(EXEC)
 
-$(EXEC):
-	$(CC) $(FLAGS) password_bf.c -c -o password_bf.o
-	$(CC) password_bf.o -o $(EXEC) $(FLAGS)
+$(EXEC): password_bf.c
+	$(CC) $(CFLAGS) password_bf.c -o $(EXEC) $(LIBS)
 
-run:
-	./$(EXEC)
+run: $(EXEC)
+	./$(EXEC) < password.in
 
 clean:
-	$(RM) password_bf.o $(EXEC)
+	rm -f $(EXEC) password_bf.o

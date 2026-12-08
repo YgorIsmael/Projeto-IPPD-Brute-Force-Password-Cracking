@@ -16,13 +16,20 @@ sudo apt-get install build-essential libssl-dev
 - `B` — script de execução (`./password_bf`)
 
 ### 1. Compilar
+Na **raiz do repositório**, `make` compila as três versões (sequencial, OpenMP
+e PThread):
 ```bash
 make
 ```
-Gera o objeto `password_bf.o` e o executável `password_bf`.
+Cada versão também tem seu próprio `Makefile`; para compilar só uma, entre na
+pasta e rode `make` lá dentro (ex.: `cd Programa-Sequencial && make`). O
+executável gerado é `password_bf` (`password_bf.exe` no Windows/MSYS2).
 
 ### 2. Executar
+O binário, o script `B` e o `password.in` ficam dentro de `Programa-Sequencial`,
+então entre na pasta antes de executar:
 ```bash
+cd Programa-Sequencial
 ./B < password.in > output.txt
 ```
 

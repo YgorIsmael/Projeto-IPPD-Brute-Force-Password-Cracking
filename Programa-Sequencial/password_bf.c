@@ -1,13 +1,9 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <openssl/md5.h>
 #include <string.h>
+#include "../crack_common.h"
 
 #define MAX 10
-
-typedef unsigned char byte;
-
-char letters[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890";
 
 /*
  * Print a digest of MD5 hash.
@@ -40,7 +36,9 @@ void iterate(byte * hash1, byte * hash2, char *str, int idx, int len, int *ok) {
 		for (c = 0; c < strlen(letters) && *ok==0; ++c) {
 			str[idx] = letters[c];
 			MD5((byte *) str, strlen(str), hash2);
-			if(strncmp((char*)hash1, (char*)hash2, MD5_DIGEST_LENGTH) == 0){
+			// memcmp (not strncmp): MD5 digests are binary and may
+			// contain zero bytes, which make strncmp stop comparing early.
+			if(memcmp(hash1, hash2, MD5_DIGEST_LENGTH) == 0){
 				printf("found: %s\n", str);
 				//print_digest(hash2);
 				*ok = 1;
@@ -49,20 +47,7 @@ void iterate(byte * hash1, byte * hash2, char *str, int idx, int len, int *ok) {
 	}
 }
 
-/*
- * Convert hexadecimal string to hash byte.
-*/
-void strHex_to_byte(char * str, byte * hash){
-	char * pos = str;
-	int i;
-
-	for (i = 0; i < MD5_DIGEST_LENGTH/sizeof *hash; i++) {
-		sscanf(pos, "%2hhx", &hash[i]);
-		pos += 2;
-	}
-}
-
-int main(int argc, char **argv) {
+int main(void) {
 	char str[MAX+1];
 	int lenMax = MAX;
 	int len;
@@ -85,7 +70,6 @@ int main(int argc, char **argv) {
 	strHex_to_byte(hash1_str, hash1);
 
 	memset(hash2, 0, MD5_DIGEST_LENGTH);
-	//print_digest(hash1);
 
 	// Generate all possible passwords of different sizes.
 	for(len = 1; len <= lenMax; len++){

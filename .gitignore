@@ -1,0 +1,15 @@
+# Compiled binaries
+password_bf
+password_openmp
+password_pthread
+*.exe
+
+# Object files
+*.o
+
+# Benchmark output
+results.csv
+output.txt
+
+# IDE
+.idea/
