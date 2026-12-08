@@ -52,13 +52,11 @@ resolve_bin() {
 
 build_all() {
     echo ">> building all versions..."
-    for d in Programa-Sequencial Programa-OpenMP Programa-PThread; do
-        if ! make -C "$ROOT/$d" >/dev/null 2>&1; then
-            echo "ERROR: build failed in $d" >&2
-            make -C "$ROOT/$d"
-            exit 1
-        fi
-    done
+    if ! make -C "$ROOT" >/dev/null 2>&1; then
+        echo "ERROR: build failed" >&2
+        make -C "$ROOT"   # roda de novo para mostrar o erro
+        exit 1
+    fi
 }
 
 # Compute mean, sample stddev, median, min, max from a list of numbers.

@@ -5,8 +5,9 @@ hashes MD5, em três versões — sequencial, OpenMP e PThread. A ideia é compa
 o desempenho e a escalabilidade das abordagens paralelas sobre o mesmo
 algoritmo.
 
-**Integrantes:** [PREENCHER]
-**Disciplina / instituição / data:** [PREENCHER]
+**Integrantes:** Felipe Stolze Vazquez, Filipe Gabriel Souza Bispo e Ygor Ismael da Silva 
+
+**Introdução à Programação Paralela e Distribuída / IGCE - Unesp RC / data:** 08/12/2026
 
 ## As três versões
 
@@ -62,14 +63,18 @@ sudo apt-get install build-essential libssl-dev
 pacman -S mingw-w64-ucrt-x86_64-openssl
 ```
 
-Na raiz do repositório, `make` compila as três versões:
+Tudo passa por um único `Makefile` na raiz:
 
-```bash
-make
-```
+| Comando | O que faz |
+|---|---|
+| `make` | compila as três versões |
+| `make seq` / `make openmp` / `make pthread` | compila só uma versão |
+| `make bench` | roda o benchmark (ver a seção Benchmark) |
+| `make plots` | gera os gráficos a partir do `results_summary.csv` |
+| `make check` | teste rápido de corretude nas três versões |
+| `make clean` | remove os binários |
 
-Cada versão também tem seu próprio `Makefile` (ex.: `cd Programa-OpenMP && make`).
-No Windows/MSYS2 o binário sai como `.exe`.
+No Windows/MSYS2 os binários saem como `.exe` (o Makefile detecta o SO).
 
 ## Execução
 
@@ -121,11 +126,11 @@ Saídas: `results_raw.csv` (uma linha por execução) e `results_summary.csv`
 ### Gráficos
 
 ```bash
-py plot_results.py        # Windows (launcher py)
-python3 plot_results.py   # Linux/WSL
+make plots
 ```
 
-Gera em `graficos/`: `tempo_vs_threads.png`, `speedup.png`, `eficiencia.png` e
+Isso chama o `plot_results.py` (com `py` no Windows, `python3` no Linux) e gera
+em `graficos/`: `tempo_vs_threads.png`, `speedup.png`, `eficiencia.png` e
 `resumo.csv` (tabela com speedup e eficiência já calculados). Requer
 `matplotlib`; sem ele, ainda gera o `resumo.csv`.
 
@@ -178,28 +183,23 @@ algoritmo, que é mínima.
 
 ## Ambiente de testes
 
-[PREENCHER com as specs da máquina onde o benchmark foi rodado]
-
 | Item | Valor |
 |---|---|
-| CPU (modelo) | [PREENCHER] |
-| Núcleos físicos / lógicos | [PREENCHER] |
-| Memória RAM | [PREENCHER] |
-| Sistema operacional | [PREENCHER] |
-| Compilador e versão | [PREENCHER] (`gcc --version`) |
+| CPU (modelo) | AMD Ryzen 7 5800XT 8-Core Processor |
+| Núcleos físicos / lógicos | 8 |
+| Memória RAM | 32 |
+| Sistema operacional | Windows 11 |/btw
+| Compilador e versão | Rev 5 (16.1.0) |
 | Flags | Sequencial `-O3`; OpenMP `-O3 -fopenmp`; PThread `-O3 -pthread` |
 | Biblioteca de hash | OpenSSL (`-lssl -lcrypto`) |
-
-No Windows, `systeminfo` e o Gerenciador de Tarefas mostram CPU, núcleos e RAM;
-no Linux/WSL, `lscpu`, `free -h` e `uname -a`.
 
 ## Divisão de tarefas
 
 | Integrante | Atividades |
-|---|---|
-| [Nome 1] | [PREENCHER] |
-| [Nome 2] | [PREENCHER] |
-| [Nome 3] | [PREENCHER] |
+|---|--|
+| Felipe Stolze Vazquez | Implementação dos Algorítmos e Relatório |
+| Filipe Gabriel Souza Bispo | Apresentação e Relatório |
+| Ygor Ismael da Silva | Implementação dos Algorítmos e Relatório |
 
 ## Uso de LLM
 
