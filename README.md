@@ -203,12 +203,18 @@ algoritmo, que é mínima.
 
 ## Uso de LLM
 
-- Ferramenta: [PREENCHER]
-- Para que usamos: [PREENCHER]
+- Ferramenta: Claude Sonnet 5.5
+- Para que usamos: Tirar dúvidas conceituais sobre OpenMP e PThread, revisar
+  a sincronização das threads, montar o script de benchmark e o cálculo de
+  estatísticas, e revisar o README e o roteiro de apresentação.
 - Principais prompts:
-  1. [PREENCHER]
-  2. [PREENCHER]
-  3. [PREENCHER]
+  1. Qual a diferença entre schedule(static) e schedule(dynamic) no
+     parallel for? Qual é melhor quando cada iteração tem o mesmo custo?
+  2. Revise esta versão com PThread: o contador compartilhado de
+     subárvores está protegido corretamente pelo mutex? Existe condição
+     de corrida na flag ok?
+  3. Escreva um script bash que rode cada configuração 10 vezes e gere
+     média, desvio padrão e mediana do tempo.
 
 ## Limpeza
 
